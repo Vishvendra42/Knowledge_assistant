@@ -1,0 +1,17 @@
+[project]
+name = "rag-doc-qa"
+version = "1.0.0"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+# Line length is enforced by `ruff format`; long string literals are left alone for readability.
+ignore = ["E501", "SIM905"]

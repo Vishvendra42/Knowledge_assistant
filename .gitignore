@@ -1,0 +1,23 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.pytest_cache/
+.ruff_cache/
+data/app.db*
+data/faiss.index
+data/*.tmp
+eval/questions.draft.jsonl
+old_version_backup.tar.gz
+
+# PDFs are third-party copyrighted material: never published. Put your own in data/corpus/.
+*.pdf
+dataDocs/
+data/*
+!data/corpus/
+data/corpus/*
+!data/corpus/.gitkeep
+
+# OS / editor files
+.DS_Store
+.vscode/

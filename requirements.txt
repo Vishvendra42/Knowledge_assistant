@@ -1,0 +1,17 @@
+# Pinned so the evaluation is reproducible. Upgrade deliberately, then re-run `make eval`.
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+python-multipart==0.0.34
+pydantic==2.14.4
+pydantic-settings==2.16.3
+pypdf==7.2.0
+cryptography==50.0.2  # pypdf needs it to open AES-encrypted PDFs (common for "protected" downloads)
+fonttools==4.69.1  # lets pypdf decode symbol fonts (e.g. ♂ ♀ →) instead of dropping them
+sentence-transformers==6.3.0
+faiss-cpu==1.16.0
+rank-bm25==0.2.2
+httpx==0.29.0
+numpy==2.4.6
+streamlit==1.67.0
+pytest==9.2.0
+ruff==0.17.6
