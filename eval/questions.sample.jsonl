@@ -1,0 +1,5 @@
+{"question": "How is the optimal value of K chosen in KNN?", "evidence": "Optimal K is chosen using cross-validation", "doc_name": "ml_unit2.pdf", "answerable": true}
+{"question": "When is Gaussian Naive Bayes the right choice?", "evidence": "When features are continuous (real-valued)", "doc_name": "ml_unit2.pdf", "answerable": true}
+{"question": "Which quantities does LDA rely on?", "evidence": "Mean of each class Within-class scatter Between-class scatter", "doc_name": "ml_unit2.pdf", "answerable": true}
+{"question": "Who won the 2018 FIFA World Cup?", "evidence": "", "doc_name": "", "answerable": false}
+{"question": "How does a support vector machine choose its maximum-margin hyperplane?", "evidence": "", "doc_name": "", "answerable": false}
