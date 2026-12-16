@@ -5,6 +5,9 @@ python-multipart==0.0.34
 pydantic==2.14.4
 pydantic-settings==2.16.3
 pypdf==7.2.0
+pypdfium2==5.15.2
+rapidocr==3.10.0
+onnxruntime==1.32.0
 cryptography==50.0.2  # pypdf needs it to open AES-encrypted PDFs (common for "protected" downloads)
 fonttools==4.69.1  # lets pypdf decode symbol fonts (e.g. ♂ ♀ →) instead of dropping them
 sentence-transformers==6.3.0

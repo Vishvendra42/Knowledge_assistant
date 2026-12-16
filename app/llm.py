@@ -92,5 +92,12 @@ class ExtractiveProvider:
                     scored.append((-overlap, n, pos, sentence))
         if not scored:
             return "I don't know based on the uploaded documents."
+        # For explanations, keep the surrounding thought together. The sentence
+        # after a definition often explains it without repeating the subject.
+        if q_terms & {"explain", "describe", "summarize", "summarise"}:
+            _, n, pos, _ = min(scored, key=lambda item: (item[1], item[0], item[2]))
+            sentences = split_sentences(chunks[n - 1])
+            start = max(0, min(pos - 1, len(sentences) - max_sentences))
+            return " ".join(sentences[start : start + max_sentences]) + f" [{n}]"
         best = sorted(scored)[:max_sentences]
         return " ".join(f"{sentence} [{n}]" for _, n, _, sentence in best)

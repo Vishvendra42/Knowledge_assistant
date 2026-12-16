@@ -24,6 +24,8 @@ class DocumentOut(BaseModel):
     name: str
     created_at: str
     chunk_count: int
+    status: Literal["queued", "processing", "done", "failed"]
+    error: str | None
 
 
 class AskRequest(BaseModel):

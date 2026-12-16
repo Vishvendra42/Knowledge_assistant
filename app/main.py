@@ -79,6 +79,10 @@ def create_app(state_factory: Callable[[], AppState] | None = None) -> FastAPI:
 
     @app.post("/ask", response_model=AskResponse)
     def ask(req: AskRequest, state: State) -> AskResponse:
+        if state.index.size == 0:
+            raise HTTPException(
+                409, "No searchable documents yet. Upload a PDF and wait for indexing to finish."
+            )
         return answer_question(state, req.question, top_k=req.top_k, mode=req.mode, rerank=req.rerank)
 
     return app

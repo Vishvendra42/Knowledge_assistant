@@ -73,6 +73,7 @@ def answer_question(
     else:
         answer, provider = _generate(state, question, texts)
         answer, cited = validate_citations(answer, len(texts))
+        abstained = answer == IDK
     generate_ms = (time.perf_counter() - t_gen) * 1000
 
     citations = [

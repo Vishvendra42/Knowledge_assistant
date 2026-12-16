@@ -86,6 +86,18 @@ def create_document_and_job(db_path: Path, name: str, sha256: str) -> tuple[int,
     return doc_id, job_id
 
 
+def retry_failed_job(db_path: Path, doc_id: int) -> int | None:
+    """Claim a failed upload once, even if two users retry the same PDF concurrently."""
+    with connect(db_path) as conn:
+        row = conn.execute(
+            "UPDATE jobs SET status = 'queued', error = NULL, updated_at = CURRENT_TIMESTAMP "
+            "WHERE doc_id = ? AND status = 'failed' AND NOT EXISTS "
+            "(SELECT 1 FROM chunks WHERE doc_id = ?) RETURNING id",
+            (doc_id, doc_id),
+        ).fetchone()
+    return row["id"] if row else None
+
+
 def set_job_status(
     db_path: Path, job_id: int, status: str, error: str | None = None, chunk_count: int = 0
 ) -> None:
@@ -106,8 +118,9 @@ def get_job(db_path: Path, job_id: int) -> dict | None:
 def list_documents(db_path: Path) -> list[dict]:
     with connect(db_path) as conn:
         rows = conn.execute(
-            "SELECT d.id, d.name, d.created_at, COUNT(c.id) AS chunk_count "
+            "SELECT d.id, d.name, d.created_at, j.status, j.error, COUNT(c.id) AS chunk_count "
             "FROM documents d LEFT JOIN chunks c ON c.doc_id = d.id "
+            "JOIN jobs j ON j.doc_id = d.id "
             "GROUP BY d.id ORDER BY d.id"
         ).fetchall()
     return [dict(r) for r in rows]

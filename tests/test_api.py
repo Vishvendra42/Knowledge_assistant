@@ -81,6 +81,37 @@ def test_failed_job_records_error(client: TestClient) -> None:
     assert job["status"] == "failed" and job["error"]
 
 
+def test_no_searchable_pages_gives_actionable_error(client: TestClient) -> None:
+    resp = client.post("/ask", json={"question": "What is the capital?"})
+    assert resp.status_code == 409
+    assert "Upload a PDF" in resp.json()["detail"]
+
+
+def test_mixed_pdf_retries_failed_ocr_without_duplicating_pages(client: TestClient, monkeypatch) -> None:
+    pdf = make_pdf(["The library is closed on Sundays.", ""])
+    calls = []
+
+    def scan(data, pages):
+        assert data == pdf and pages == [2]
+        calls.append(pages)
+        if len(calls) == 1:
+            raise RuntimeError("OCR unavailable")
+        return {2: "Mount Fuji is in Japan."}
+
+    monkeypatch.setattr("app.ocr.read_scans", scan)
+    first = _upload(client, pdf)
+    failed = client.get("/documents").json()[0]
+    assert failed["status"] == "failed" and "OCR unavailable" in failed["error"]
+    retry = _upload(client, pdf)
+    assert not retry["duplicate"] and retry["doc_id"] == first["doc_id"]
+    assert _upload(client, pdf)["duplicate"]
+    docs = client.get("/documents").json()
+    assert len(docs) == 1 and docs[0]["status"] == "done" and docs[0]["chunk_count"] == 2
+    assert docs[0]["error"] is None and len(calls) == 2
+    answer = client.post("/ask", json={"question": "Where is Mount Fuji?"}).json()
+    assert answer["grounded"] and answer["citations"][0]["page"] == 2
+
+
 def test_llm_failure_falls_back_to_extractive(client: TestClient) -> None:
     class BrokenLLM:
         name = "openai-compatible"

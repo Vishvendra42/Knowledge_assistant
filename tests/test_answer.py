@@ -39,3 +39,13 @@ def test_extractive_cites_matching_sentence() -> None:
 
 def test_extractive_says_idk_without_overlap() -> None:
     assert ExtractiveProvider().answer("quantum chromodynamics", ["Cats purr."]) == IDK
+
+
+def test_explanation_keeps_the_following_sentence_and_its_source() -> None:
+    chunks = [
+        "The model describes growth. Investment has two effects. It raises demand and capacity.",
+        "Investment has critics. Investment has also been studied elsewhere.",
+    ]
+    answer = ExtractiveProvider().answer("Explain investment", chunks)
+    assert "raises demand and capacity" in answer and "[1]" in answer
+    assert "critics" not in answer

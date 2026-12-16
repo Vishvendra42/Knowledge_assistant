@@ -20,9 +20,16 @@ def sha256_bytes(data: bytes) -> str:
 
 
 def extract_pages(data: bytes) -> list[tuple[int, str]]:
-    """Returns (1-based page number, text). Pages with no text layer (scans) come back empty."""
+    """Keep native text and OCR only missing pages, preserving 1-based PDF citations."""
     reader = PdfReader(io.BytesIO(data))
-    return [(i, page.extract_text() or "") for i, page in enumerate(reader.pages, start=1)]
+    pages = [(i, page.extract_text() or "") for i, page in enumerate(reader.pages, start=1)]
+    missing = [i for i, text in pages if not text.strip() or text.strip().isdigit()]
+    if not missing:
+        return pages
+    from app.ocr import read_scans
+
+    scans = read_scans(data, missing)
+    return [(i, scans.get(i, text)) for i, text in pages]
 
 
 def register_upload(state: AppState, name: str, data: bytes) -> tuple[int, int | None, bool]:
@@ -34,7 +41,8 @@ def register_upload(state: AppState, name: str, data: bytes) -> tuple[int, int |
     digest = sha256_bytes(data)
     existing = db.find_document_by_hash(state.settings.db_path, digest)
     if existing is not None:
-        return existing, None, True
+        retry = db.retry_failed_job(state.settings.db_path, existing)
+        return existing, retry, retry is None
     try:
         doc_id, job_id = db.create_document_and_job(state.settings.db_path, name, digest)
     except sqlite3.IntegrityError:
@@ -52,7 +60,7 @@ def process_document(state: AppState, doc_id: int, job_id: int, data: bytes) -> 
     try:
         chunks = chunk_pages(extract_pages(data), s.chunk_chars, s.chunk_overlap_sentences)
         if not chunks:
-            raise ValueError("no extractable text (is this a scanned PDF without OCR?)")
+            raise ValueError("No readable text found, even with OCR. Try a clearer or searchable PDF.")
         pages = [p for p, _ in chunks]
         texts = [t for _, t in chunks]
         # Embedding is the slow part (seconds), so it runs *outside* the lock: searches keep working.

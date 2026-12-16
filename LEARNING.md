@@ -85,9 +85,12 @@ mid-request. `llm_enabled` is true only when base URL, key and model are all set
   `_generate()`) → validate → build the `AskResponse` with timings.
 
 ### `app/ingest.py`: the write path
-- `register_upload()`: SHA-256 of the bytes → existing doc? return `duplicate: true`. Otherwise
-  insert document + queued job. Catches `IntegrityError` for the race where two identical
+- `register_upload()`: SHA-256 identifies duplicate uploads. A failed job with no indexed chunks
+  can be retried by uploading the same PDF again. New files get a document row and a queued job.
+  The code catches `IntegrityError` for the race where two identical
   uploads arrive at the same moment (the `UNIQUE` constraint is the real guard).
+- `extract_pages()` keeps native PDF text. For pages with no text or just a page number,
+  `app/ocr.py` renders each page with PDFium and reads it with the bundled RapidOCR models.
 - `process_document()`: **the background job.** extract pages → chunk → embed (outside the
   lock, because it's slow) → under the lock: insert chunks, add to FAISS/BM25, save FAISS → mark done.
   Any exception marks the job `failed` with the message; it never crashes silently.
@@ -126,14 +129,14 @@ story about debugging native-library conflicts.
 
 ### 1. Walk me through upload → answer.
 1. `POST /documents` ([main.py](app/main.py) `upload_document`) reads the bytes, checks size and
-   `%PDF`, then calls `register_upload`. It hashes the bytes with SHA-256; a known hash returns
-   the existing `doc_id` with `duplicate: true`. Otherwise it inserts a `documents` row and a
+   `%PDF`, then calls `register_upload`. It hashes the bytes with SHA-256. An indexed or pending
+   file returns its existing ID. An empty failed job is requeued. A new file gets a document and a
    `queued` job and returns `{doc_id, job_id}` **immediately**.
 2. FastAPI runs `process_document` after the response is sent: the job goes `processing` →
-   pypdf extracts text per page → `split_sentences` + `build_chunks` make ~800-char chunks with
+   pypdf or local OCR extracts text per page → `split_sentences` + `build_chunks` make ~800-char chunks with
    1-sentence overlap → MiniLM embeds them (normalized) → under the lock, chunks + embedding
    bytes go into SQLite, vectors go into FAISS, BM25 is refreshed, and FAISS is saved → job `done`.
-3. The client polls `GET /jobs/{id}`.
+3. The UI checks `GET /documents` while indexing. API clients can also poll `GET /jobs/{id}`.
 4. `POST /ask` → `answer_question` → `retrieve`: embed the question; FAISS top-20 and BM25
    top-20; fuse with RRF; the cross-encoder reorders the top 20; keep the top 5.
 5. If the best cosine similarity < `ABSTAIN_THRESHOLD`, answer "I don't know…" but still return
