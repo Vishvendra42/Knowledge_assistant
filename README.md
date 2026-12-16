@@ -1,4 +1,17 @@
-# rag-doc-qa
+# Knowledge Assistant
+
+[Open the live browser demo](https://vishvendra42.github.io/Knowledge_assistant/) or double-click
+`Start Interview Demo.cmd` on Windows for the full local app. The launcher starts FastAPI and
+Streamlit, indexes the three-page field guide and opens the app. A fresh checkout needs Python 3.11
+or uv and an internet connection on first launch to install packages and download the models.
+
+Select **Try the sample question** in the local app, or **Ask question** in the browser demo.
+The backup battery runs for **18 hours**. Open the citation on **page 2** to verify it.
+Then ask **Which planets have rings?** to see how the assistant handles missing evidence.
+
+The browser demo searches the sample or a text PDF on your device with BM25 or MiniLM hybrid
+search. The full local app adds scanned-page OCR, a persistent document library and cross-encoder
+reranking. Its default answer provider quotes passages directly from the indexed PDFs.
 
 Upload PDFs, ask questions, get answers that cite the page they came from, or an honest
 *"I don't know"*. The RAG pipeline is hand-written in ~1,000 lines of Python (no LangChain):
@@ -38,11 +51,15 @@ flowchart LR
 ```bash
 make install && make run     # API on :8000 (docs at /docs)
 make ui                      # Streamlit UI on :8501
-make test                    # 37 tests, no model downloads
+make test                    # local tests, no model downloads
 # or: docker compose up --build
 ```
 
-Runs fully offline. For generated answers, set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` in
+Choose a PDF in the app. Indexing starts automatically. Wait for **Ready to search** before
+asking a question. Pages without text are read locally with RapidOCR, so scanned books can
+take a few minutes. If indexing fails, upload the file again to retry.
+
+After the first model download, the app can run offline. For generated answers, set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` in
 `.env` (any OpenAI-compatible provider; see `.env.example`).
 
 ```bash

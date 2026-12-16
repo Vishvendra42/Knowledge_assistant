@@ -12,6 +12,7 @@ old_version_backup.tar.gz
 
 # PDFs are third-party copyrighted material: never published. Put your own in data/corpus/.
 *.pdf
+!docs/field-guide.pdf
 dataDocs/
 data/*
 !data/corpus/

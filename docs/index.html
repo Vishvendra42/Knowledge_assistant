@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#163e36"><title>Knowledge Assistant · Document Q&A</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header><div class="wrap bar"><b>Knowledge Assistant</b><a href="https://github.com/Vishvendra42/Knowledge_assistant">View source ↗</a></div></header>
+  <main class="wrap">
+    <h1>Ask your document.</h1>
+    <p class="intro">Search a PDF and follow each answer back to its page.</p>
+    <div class="layout">
+      <aside class="library">
+        <h2>Document</h2>
+        <div class="cover"><span>PDF</span><h3 id="docTitle">Aster Field Station</h3><p id="docDetail">Operations guide · 3 pages</p></div>
+        <a id="original" href="./field-guide.pdf" target="_blank" rel="noopener">Open original PDF ↗</a>
+        <label class="upload">Choose your own PDF<input id="upload" type="file" accept="application/pdf,.pdf"></label>
+        <p class="fine">Text-based PDFs up to 10 MB and 60 pages. Files stay in this browser.</p>
+        <button class="link" type="button" id="reset" hidden>Restore sample document</button>
+      </aside>
+      <section aria-label="Question and answer">
+        <form id="form" class="card"><label class="label" for="question">Your question</label>
+          <textarea id="question" rows="2" maxlength="2000" required>How long does the backup battery last during a power outage?</textarea>
+          <div class="action"><button class="ask" id="ask">Ask question</button>
+            <label class="mode">Search mode <select id="mode"><option value="lexical">BM25 keywords</option><option value="hybrid">Hybrid · MiniLM + BM25</option></select></label></div>
+          <div id="examples"><span>Try another</span><button type="button" data-question="When does the sample courier collect containers?">Courier schedule</button><button type="button" data-question="Which planets have rings?">Outside the document</button></div>
+        </form>
+        <p class="status" id="status" role="status" aria-live="polite">Loading sample…</p>
+        <article id="result" class="card" hidden aria-live="polite"><h2>Answer</h2><p id="answer"></p><div id="source"></div></article>
+      </section>
+    </div>
+    <footer>Browser demo · Extractive answers <span>Full Python app includes scanned-PDF OCR and cross-encoder reranking.</span></footer>
+  </main>
+  <script type="module" src="./demo.js"></script>
+</body></html>

@@ -17,6 +17,7 @@ ENV HF_HUB_OFFLINE=1
 
 COPY app ./app
 COPY ui ./ui
+COPY docs/field-guide.pdf ./docs/field-guide.pdf
 COPY eval ./eval
 
 EXPOSE 8000
