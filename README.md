@@ -5,13 +5,15 @@
 Streamlit, indexes the three-page field guide and opens the app. A fresh checkout needs Python 3.11
 or uv and an internet connection on first launch to install packages and download the models.
 
-Select **Try the sample question** in the local app, or **Ask question** in the browser demo.
+Select **Try the sample question** in the local app, or **Run search** in the browser demo.
 The backup battery runs for **18 hours**. Open the citation on **page 2** to verify it.
 Then ask **Which planets have rings?** to see how the assistant handles missing evidence.
 
-The browser demo searches the sample or a text PDF on your device with BM25 or MiniLM hybrid
-search. The full local app adds scanned-page OCR, a persistent document library and cross-encoder
-reranking. Its default answer provider quotes passages directly from the indexed PDFs.
+The browser demo searches the sample or an uploaded text PDF on your device. Open **Search settings**
+to choose hybrid rank fusion, dense MiniLM retrieval, or BM25 keyword search. The optional MS MARCO
+cross-encoder reranks up to 20 candidates. Top K selects up to 10 passages to display with scores and
+page links. Neural models download on first use and run in a browser worker. The full local app
+also supports scanned-page OCR and a persistent document library.
 
 Upload PDFs, ask questions, get answers that cite the page they came from, or an honest
 *"I don't know"*. The RAG pipeline is hand-written in ~1,000 lines of Python (no LangChain):

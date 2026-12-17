@@ -2,35 +2,76 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#163e36"><title>Knowledge Assistant · Document Q&A</title>
-  <link rel="stylesheet" href="./style.css">
+  <meta name="theme-color" content="#17372f">
+  <title>Knowledge Assistant · Document workspace</title>
+  <link rel="icon" href="./favicon.png" type="image/png">
+  <link rel="stylesheet" href="./style.css?v=2">
 </head>
 <body>
-  <header><div class="wrap bar"><b>Knowledge Assistant</b><a href="https://github.com/Vishvendra42/Knowledge_assistant">View source ↗</a></div></header>
+  <header class="topbar"><div class="wrap nav">
+    <div class="brand"><span class="brandmark" aria-hidden="true"><i></i><i></i></span>Knowledge Assistant</div>
+    <a class="repo" href="https://github.com/Vishvendra42/Knowledge_assistant" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+  </div></header>
   <main class="wrap">
-    <h1>Ask your document.</h1>
-    <p class="intro">Search a PDF and follow each answer back to its page.</p>
-    <div class="layout">
-      <aside class="library">
-        <h2>Document</h2>
-        <div class="cover"><span>PDF</span><h3 id="docTitle">Aster Field Station</h3><p id="docDetail">Operations guide · 3 pages</p></div>
-        <a id="original" href="./field-guide.pdf" target="_blank" rel="noopener">Open original PDF ↗</a>
-        <label class="upload">Choose your own PDF<input id="upload" type="file" accept="application/pdf,.pdf"></label>
-        <p class="fine">Text-based PDFs up to 10 MB and 60 pages. Files stay in this browser.</p>
-        <button class="link" type="button" id="reset" hidden>Restore sample document</button>
+    <div class="heading"><div><h1>Document workspace</h1>
+      <p>Ask a question, explore the ranked passages, and check the source.</p></div>
+      <span class="privacy"><i aria-hidden="true"></i> On-device search</span>
+    </div>
+    <div class="workspace">
+      <aside class="rail" aria-label="Document and search settings">
+        <section class="panel library">
+          <h2>Active document</h2>
+          <a id="original" class="cover sample-cover" href="./field-guide.pdf" target="_blank" rel="noopener">
+            <div class="cover-top"><span>PDF</span><span class="cover-arrow" aria-hidden="true">↗</span></div>
+            <div><h3 id="docTitle">Aster Field Station</h3><span id="docDetail">Operations guide</span></div>
+          </a>
+          <p class="doc-meta" id="docMeta">3 pages · 3 passages</p>
+          <label class="upload"><span aria-hidden="true">↑</span> Choose PDF<input id="upload" type="file" accept="application/pdf,.pdf"></label>
+          <p class="hint">Text PDFs up to 10 MB and 60 pages.</p>
+          <button class="text-btn" type="button" id="reset" hidden>Restore sample</button>
+        </section>
+        <details open class="panel settings" id="settings">
+          <summary><h2>Search settings</h2><span id="settingSummary"></span></summary>
+          <fieldset id="modes"><legend>Retrieval mode</legend>
+            <div class="segmented">
+              <label><input name="mode" type="radio" value="hybrid" checked><span>Hybrid</span></label>
+              <label><input name="mode" type="radio" value="dense"><span>Dense</span></label>
+              <label><input name="mode" type="radio" value="bm25"><span>BM25</span></label>
+            </div>
+          </fieldset>
+          <p class="hint mode-hint" id="modeHint">Combines semantic and keyword rankings.</p>
+          <div class="setting-row"><label for="rerank">Cross-encoder rerank</label><input id="rerank" type="checkbox" role="switch" checked></div>
+          <p class="hint">Models download on first use.</p>
+          <div class="setting-row k-row"><label for="topK">Passages <span class="subtle">(top K)</span></label><output for="topK" id="kValue">5</output></div>
+          <input id="topK" type="range" min="1" max="10" value="5" step="1">
+          <div class="ticks" aria-hidden="true"><span>1</span><span>10</span></div>
+        </details>
       </aside>
-      <section aria-label="Question and answer">
-        <form id="form" class="card"><label class="label" for="question">Your question</label>
-          <textarea id="question" rows="2" maxlength="2000" required>How long does the backup battery last during a power outage?</textarea>
-          <div class="action"><button class="ask" id="ask">Ask question</button>
-            <label class="mode">Search mode <select id="mode"><option value="lexical">BM25 keywords</option><option value="hybrid">Hybrid · MiniLM + BM25</option></select></label></div>
-          <div id="examples"><span>Try another</span><button type="button" data-question="When does the sample courier collect containers?">Courier schedule</button><button type="button" data-question="Which planets have rings?">Outside the document</button></div>
+      <section class="desk" aria-label="Document question and results">
+        <form id="form" class="panel composer">
+          <label class="section-title" for="question">Ask a question</label>
+          <textarea id="question" rows="2" maxlength="2000" required placeholder="What would you like to find in this PDF?">How long does the backup battery last during a power outage?</textarea>
+          <div class="composer-actions"><span class="shortcut">Ctrl / ⌘ + Enter</span><button class="primary" id="ask">Run search <span aria-hidden="true">→</span></button></div>
+          <div id="examples"><span>Try</span><button type="button" data-question="When does the sample courier collect containers?">Courier schedule</button><button type="button" data-question="Which planets have rings?">Outside the document</button></div>
         </form>
-        <p class="status" id="status" role="status" aria-live="polite">Loading sample…</p>
-        <article id="result" class="card" hidden aria-live="polite"><h2>Answer</h2><p id="answer"></p><div id="source"></div></article>
+        <div class="progress" id="progress" hidden><span class="spinner" aria-hidden="true"></span><span id="progressText"></span></div>
+        <p id="message" class="notice" hidden></p>
+        <div id="status" class="sr-only" role="status" aria-live="polite"></div>
+        <section class="panel outline" id="preview">
+          <div class="section-head"><h2>Document preview</h2><a class="text-link" id="previewLink" href="./field-guide.pdf" target="_blank" rel="noopener">Open PDF ↗</a></div>
+          <div id="previewPages"></div>
+        </section>
+        <div id="result" hidden>
+          <article class="panel answer-panel"><div class="section-head"><h2>Answer</h2><span id="answerBadge"></span></div>
+            <p id="answer"></p><div id="answerFooter"></div>
+          </article>
+          <section class="panel evidence"><div class="section-head"><h2>Ranked passages</h2><span id="hitCount" class="count"></span></div>
+            <p id="summary" class="metrics"></p><div id="source"></div>
+          </section>
+        </div>
       </section>
     </div>
-    <footer>Browser demo · Extractive answers <span>Full Python app includes scanned-PDF OCR and cross-encoder reranking.</span></footer>
   </main>
-  <script type="module" src="./demo.js"></script>
-</body></html>
+  <script type="module" src="./demo.js?v=2"></script>
+</body>
+</html>
