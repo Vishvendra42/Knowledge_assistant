@@ -45,9 +45,37 @@ export function fuse(dense, lexical, limit = 20) {
   return scores;
 }
 
-export function excerpt(question, text) {
-  const sentences = text.match(/[^.!?]+(?:[.!?]+|$)/g)?.map(s => s.trim()).filter(Boolean) || [text];
+function sentencesOf(text) {
+  return text.trim().split(/(?<=[.!?])\s+/u);
+}
+
+function continues(left, right) {
+  return right.page >= left.page && right.page <= left.page + 1 &&
+    !/[.!?]["'”’)]*$/u.test(left.text.trim()) && !/^[•●]/u.test(right.text.trim());
+}
+
+export function excerpt(question, passages, index) {
+  const {text, page} = passages[index];
+  const sentences = sentencesOf(text);
   const scores = bm25(buildIndex(sentences), question);
   const best = ranked(scores)[0];
-  return scores[best] > 0 ? sentences[best] : text;
+  let answer = scores[best] > 0 ? sentences[best] : text.trim();
+  const pages = new Set([page]);
+  if (text.trim().startsWith(answer)) {
+    for (let i = index - 1; i >= 0 && continues(passages[i], passages[i+1]); i--) {
+      const parts = sentencesOf(passages[i].text);
+      answer = parts.at(-1) + " " + answer;
+      pages.add(passages[i].page);
+      if (parts.length > 1 || answer.length >= 2400) break;
+    }
+  }
+  if (scores[best] <= 0 || best === sentences.length - 1) {
+    for (let i = index + 1; i < passages.length && continues(passages[i-1], passages[i]); i++) {
+      const parts = sentencesOf(passages[i].text);
+      answer += " " + parts[0];
+      pages.add(passages[i].page);
+      if (parts.length > 1 || answer.length >= 2400) break;
+    }
+  }
+  return {answer, pages:[...pages].sort((a,b) => a-b)};
 }

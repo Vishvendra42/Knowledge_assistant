@@ -1,4 +1,4 @@
-import {excerpt} from "./search.mjs";
+import {excerpt} from "./search.mjs?v=4";
 
 const el = id => document.getElementById(id);
 const modes = {hybrid:"Hybrid", dense:"Dense", bm25:"BM25"};
@@ -163,11 +163,14 @@ async function ask() {
     fallback = "Model search unavailable. Used keyword search. ";
     data = await retrieve(question, mode, reranking, k);
   }
-  const best = passages[data.hits[0].id];
-  el("answer").textContent = data.supported ? excerpt(question,best.text) : "I couldn’t find supporting evidence in this document.";
+  const evidence = data.supported ? excerpt(question, passages, data.hits[0].id) : null;
+  el("answer").textContent = evidence?.answer ?? "I couldn’t find supporting evidence in this document.";
   el("answerBadge").textContent = data.supported ? "Extractive" : "Insufficient evidence";
   el("answerFooter").replaceChildren();
-  if (data.supported) el("answerFooter").append(pageLink(best.page,"Source [1] · Page "+best.page+" ↗"));
+  evidence?.pages.forEach((page, i) => {
+    if (i) el("answerFooter").append(" · ");
+    el("answerFooter").append(pageLink(page,"Source ["+(i+1)+"] · Page "+page+" ↗"));
+  });
   el("hitCount").textContent = data.hits.length+" of "+passages.length;
   const elapsed = ms => ms >= 1000 ? (ms/1000).toFixed(1)+" s" : ms < 1 ? "<1 ms" : Math.round(ms)+" ms";
   el("summary").textContent = fallback + modes[mode]+" · Retrieval "+elapsed(data.retrieveMs) +
