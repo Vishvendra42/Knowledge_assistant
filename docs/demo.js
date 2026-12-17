@@ -86,6 +86,7 @@ function updateSettings() {
   el("settingSummary").textContent = modes[mode] + " · K " + el("topK").value;
 }
 function renderDocument(title, detail, total, previews) {
+  el("uploadStatus").textContent = "";
   el("docTitle").textContent = title;
   el("docDetail").textContent = detail;
   el("docMeta").textContent = total + (total===1 ? " page" : " pages") + " · " + passages.length + (passages.length===1 ? " passage" : " passages");
@@ -99,8 +100,7 @@ function renderDocument(title, detail, total, previews) {
     tile.className = "preview-tile";
     const frame = node("div",null,"sheet-frame");
     const img = node("img");
-    img.alt = ""; img.src = image;
-    frame.append(img);
+    if (image) { img.alt = ""; img.src = image; frame.append(img); }
     tile.append(frame,node("span","Page "+String(page).padStart(2,"0"),"page-number"));
     if (title) tile.append(node("strong",title));
     return tile;
@@ -124,40 +124,14 @@ async function loadSample() {
 async function upload(file) {
   if (!file) return;
   if (file.size > 10*1024*1024) throw Error("Choose a PDF smaller than 10 MB.");
-  progress("Reading PDF on this device…");
-  const pdfjs = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
-  pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
-  const pdf = await pdfjs.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise;
-  const found = [], previews = [], total = pdf.numPages;
-  try {
-    if (total > 60) throw Error("Use the local app for PDFs longer than 60 pages.");
-    for (let page = 1; page <= total; page++) {
-      progress("Reading page "+page+" of "+total+"…");
-      const pdfPage = await pdf.getPage(page);
-      const data = await pdfPage.getTextContent();
-      const content = data.items.map(item=>item.str||"").join(" ").replace(/\s+/g," ").trim();
-      let chunk = "";
-      for (const token of content.split(" ").filter(Boolean)) {
-        if (chunk && chunk.length+token.length+1 > 800) { found.push({page,text:chunk}); chunk=""; }
-        chunk += (chunk ? " " : "") + token;
-      }
-      if (chunk) found.push({page,text:chunk});
-      if (previews.length < 3 && content) {
-        const base = pdfPage.getViewport({scale:1});
-        const viewport = pdfPage.getViewport({scale:380/Math.max(base.width,base.height)});
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
-        await pdfPage.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
-        previews.push({page,image:canvas.toDataURL("image/webp",0.75)});
-      }
-      pdfPage.cleanup();
-    }
-  } finally { await pdf.destroy(); }
-  if (!found.length) throw Error("This file has no searchable text. Use the local OCR app for scanned PDFs.");
+  progress("Opening " + file.name + "…");
+  const {readPDF} = await import("./pdf-reader.js");
+  const {passages:found, previews, total, scanned} = await readPDF(file, progress);
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   objectUrl = URL.createObjectURL(file); pdfURL = objectUrl; passages = found; sample = false;
   el("question").value = "";
-  renderDocument(file.name, "Uploaded document", total, previews);
+  renderDocument(file.name, scanned ? "Uploaded document · English OCR" : "Uploaded document", total, previews);
+  el("uploadStatus").textContent = "Ready to search. Enter a question about this PDF.";
 }
 function renderHit(hit, rank, data, reranking) {
   const passage = passages[hit.id];
@@ -173,11 +147,22 @@ function renderHit(hit, rank, data, reranking) {
 }
 async function ask() {
   const question = el("question").value.trim();
-  if (!question || !passages.length) return;
-  const mode = activeMode(), reranking = el("rerank").checked, k = Number(el("topK").value);
+  if (!question) throw Error("Enter a question about the PDF.");
+  if (!passages.length) throw Error("Choose a PDF to search.");
+  let mode = activeMode(), reranking = el("rerank").checked;
+  const k = Number(el("topK").value);
   hideResult();
   progress("Searching your document…");
-  const data = await retrieve(question, mode, reranking, k);
+  let data, fallback = "";
+  try {
+    data = await retrieve(question, mode, reranking, k);
+  } catch (error) {
+    if (mode === "bm25" && !reranking) throw error;
+    mode = "bm25";
+    reranking = false;
+    fallback = "Model search unavailable. Used keyword search. ";
+    data = await retrieve(question, mode, reranking, k);
+  }
   const best = passages[data.hits[0].id];
   el("answer").textContent = data.supported ? excerpt(question,best.text) : "I couldn’t find supporting evidence in this document.";
   el("answerBadge").textContent = data.supported ? "Extractive" : "Insufficient evidence";
@@ -185,7 +170,7 @@ async function ask() {
   if (data.supported) el("answerFooter").append(pageLink(best.page,"Source [1] · Page "+best.page+" ↗"));
   el("hitCount").textContent = data.hits.length+" of "+passages.length;
   const elapsed = ms => ms >= 1000 ? (ms/1000).toFixed(1)+" s" : ms < 1 ? "<1 ms" : Math.round(ms)+" ms";
-  el("summary").textContent = modes[mode]+" · Retrieval "+elapsed(data.retrieveMs) +
+  el("summary").textContent = fallback + modes[mode]+" · Retrieval "+elapsed(data.retrieveMs) +
     (reranking ? " · Reranked "+data.candidates+" in "+elapsed(data.rerankMs) : " · Rerank off");
   el("source").replaceChildren(...data.hits.map((hit,i)=>renderHit(hit,i+1,data,reranking)));
   el("preview").hidden = true; el("result").hidden = false;
@@ -202,8 +187,29 @@ el("examples").addEventListener("click",event=>{
   const q = event.target.closest("button")?.dataset.question;
   if (q) {el("question").value = q;run(ask);}
 });
+function chooseFile(file) {
+  if (!file || working) return;
+  el("uploadStatus").textContent = "";
+  run(async () => {
+    try {
+      await upload(file);
+    } catch (error) {
+      const reason = error.name === "PasswordException" ? "This PDF requires a password." : error.message;
+      el("uploadStatus").textContent = "Could not open " + file.name + ". " + reason;
+      throw error;
+    }
+  });
+}
 el("upload").addEventListener("change",()=>{
-  const file=el("upload").files[0]; el("upload").value="";run(()=>upload(file));
+  const file=el("upload").files[0];
+  el("upload").value="";
+  chooseFile(file);
+});
+const dropArea = document.querySelector(".library");
+dropArea.addEventListener("dragover",event=>event.preventDefault());
+dropArea.addEventListener("drop",event=>{
+  event.preventDefault();
+  chooseFile(event.dataTransfer.files[0]);
 });
 el("reset").addEventListener("click",()=>run(loadSample));
 el("question").addEventListener("input",hideResult);

@@ -9,10 +9,10 @@ Select **Try the sample question** in the local app, or **Run search** in the br
 The backup battery runs for **18 hours**. Open the citation on **page 2** to verify it.
 Then ask **Which planets have rings?** to see how the assistant handles missing evidence.
 
-The browser demo searches the sample or an uploaded text PDF on your device. Open **Search settings**
+The browser demo searches the sample or an uploaded PDF on your device. Open **Search settings**
 to choose hybrid rank fusion, dense MiniLM retrieval, or BM25 keyword search. The optional MS MARCO
 cross-encoder reranks up to 20 candidates. Top K selects up to 10 passages to display with scores and
-page links. Neural models download on first use and run in a browser worker. The full local app
+page links. The default BM25 search and PDF reader run without third-party downloads. Pages without a text layer use bundled Tesseract English OCR. Neural models download on first use and run in a browser worker. The full local app
 also supports scanned-page OCR and a persistent document library.
 
 Upload PDFs, ask questions, get answers that cite the page they came from, or an honest

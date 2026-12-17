@@ -27,20 +27,21 @@
           </a>
           <p class="doc-meta" id="docMeta">3 pages · 3 passages</p>
           <label class="upload"><span aria-hidden="true">↑</span> Choose PDF<input id="upload" type="file" accept="application/pdf,.pdf"></label>
-          <p class="hint">Text PDFs up to 10 MB and 60 pages.</p>
+          <p class="hint">Or drop a PDF here. Up to 10 MB and 60 pages. English OCR for scanned pages.</p>
+          <p class="hint" id="uploadStatus" role="status"></p>
           <button class="text-btn" type="button" id="reset" hidden>Restore sample</button>
         </section>
         <details open class="panel settings" id="settings">
           <summary><h2>Search settings</h2><span id="settingSummary"></span></summary>
           <fieldset id="modes"><legend>Retrieval mode</legend>
             <div class="segmented">
-              <label><input name="mode" type="radio" value="hybrid" checked><span>Hybrid</span></label>
+              <label><input name="mode" type="radio" value="hybrid"><span>Hybrid</span></label>
               <label><input name="mode" type="radio" value="dense"><span>Dense</span></label>
-              <label><input name="mode" type="radio" value="bm25"><span>BM25</span></label>
+              <label><input name="mode" type="radio" value="bm25" checked><span>BM25</span></label>
             </div>
           </fieldset>
-          <p class="hint mode-hint" id="modeHint">Combines semantic and keyword rankings.</p>
-          <div class="setting-row"><label for="rerank">Cross-encoder rerank</label><input id="rerank" type="checkbox" role="switch" checked></div>
+          <p class="hint mode-hint" id="modeHint">Ranks passages by the words in your question.</p>
+          <div class="setting-row"><label for="rerank">Cross-encoder rerank</label><input id="rerank" type="checkbox" role="switch"></div>
           <p class="hint">Models download on first use.</p>
           <div class="setting-row k-row"><label for="topK">Passages <span class="subtle">(top K)</span></label><output for="topK" id="kValue">5</output></div>
           <input id="topK" type="range" min="1" max="10" value="5" step="1">
@@ -72,6 +73,6 @@
       </section>
     </div>
   </main>
-  <script type="module" src="./demo.js?v=2"></script>
+  <script type="module" src="./demo.js?v=3"></script>
 </body>
 </html>
